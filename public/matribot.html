@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0,
+                 user-scalable=no, viewport-fit=cover" />
+  <title>MatriBot – MatriCare</title>
+
+  <style>
+    /* ════════════════════════════════════════════
+       DESIGN TOKENS — MatriCare color palette
+    ════════════════════════════════════════════ */
+    :root {
+      --pink-start  : #F7487A;
+      --pink-end    : #FF6B9D;
+      --pink-light  : #FFE8F0;
+      --pink-bubble : #FFF0F5;
+      --bg          : #FDF4F8;
+      --white       : #FFFFFF;
+      --text-dark   : #2D2D3A;
+      --text-muted  : #9A9AB0;
+      --shadow-pink : rgba(247,72,122,0.15);
+      --header-h    : 64px;
+    }
+
+    /* ── Reset ── */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0; padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      color: var(--text-dark);
+      /* Safe area (notch phones) */
+      padding-top    : env(safe-area-inset-top);
+      padding-bottom : env(safe-area-inset-bottom);
+      padding-left   : env(safe-area-inset-left);
+      padding-right  : env(safe-area-inset-right);
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      min-height: 100vh;
+    }
+
+    /* ════════════════════════════════════════════
+       HEADER
+    ════════════════════════════════════════════ */
+    .header {
+      flex-shrink: 0;
+      height: var(--header-h);
+      background: linear-gradient(135deg, var(--pink-start) 0%, var(--pink-end) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      box-shadow: 0 3px 16px var(--shadow-pink);
+      z-index: 10;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-icon {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.25);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .header-icon svg { width: 21px; height: 21px; fill: #fff; }
+
+    .header-text h1 {
+      font-size: 17px; font-weight: 700;
+      color: #fff; letter-spacing: 0.2px; line-height: 1.2;
+    }
+
+    .header-text p {
+      font-size: 11px;
+      color: rgba(255,255,255,0.82);
+      line-height: 1.2;
+    }
+
+    .online-pill {
+      display: flex; align-items: center; gap: 5px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 20px; padding: 5px 10px;
+    }
+
+    .online-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #7DFFA0;
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:.5; transform:scale(.8); }
+    }
+
+    .online-pill span {
+      font-size: 11px; font-weight: 500;
+      color: rgba(255,255,255,0.92);
+    }
+
+    /* ════════════════════════════════════════════
+       MESSAGE LIST — scrollable middle area
+    ════════════════════════════════════════════ */
+    .messages {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 16px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      /* Smooth momentum scroll on iOS WebView */
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+      background: var(--bg);
+    }
+
+    /* Hide scrollbar but keep scroll */
+    .messages::-webkit-scrollbar { width: 0; }
+
+    /* ── Individual message row ── */
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      animation: fadeUp 0.22s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(8px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    .msg-row.bot  { justify-content: flex-start; }
+    .msg-row.user { justify-content: flex-end; }
+
+    /* Bot avatar */
+    .bot-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--pink-start), var(--pink-end));
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px var(--shadow-pink);
+    }
+
+    .bot-avatar svg { width: 16px; height: 16px; fill: #fff; }
+
+    /* ── Bubbles ── */
+    .bubble {
+      max-width: 75%;
+      padding: 11px 14px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    /* Bot bubble — soft white with pink tint */
+    .msg-row.bot .bubble {
+      background: var(--white);
+      color: var(--text-dark);
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+    }
+
+    /* User bubble — MatriCare pink */
+    .msg-row.user .bubble {
+      background: linear-gradient(135deg, var(--pink-start), var(--pink-end));
+      color: #fff;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 2px 12px var(--shadow-pink);
+    }
+
+    /* ── Typing indicator ── */
+    .typing-bubble {
+      background: var(--white);
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+      padding: 12px 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+      display: flex; align-items: center; gap: 5px;
+    }
+
+    .typing-bubble span {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--pink-start);
+      display: inline-block;
+      animation: bounce 1.2s ease-in-out infinite;
+    }
+
+    .typing-bubble span:nth-child(2) { animation-delay: 0.18s; }
+    .typing-bubble span:nth-child(3) { animation-delay: 0.36s; }
+
+    @keyframes bounce {
+      0%,80%,100% { transform:translateY(0); opacity:.5; }
+      40%          { transform:translateY(-6px); opacity:1; }
+    }
+
+    /* ── Date / system label ── */
+    .sys-label {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin: 4px 0;
+    }
+
+    /* ── Quick reply chips ── */
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding-left: 40px; /* align under bot avatar */
+      animation: fadeUp 0.25s ease;
+    }
+
+    .chip {
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1.5px solid var(--pink-start);
+      background: var(--white);
+      color: var(--pink-start);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s;
+      white-space: nowrap;
+    }
+
+    .chip:active, .chip:hover {
+      background: var(--pink-start);
+      color: #fff;
+    }
+
+    /* ════════════════════════════════════════════
+       INPUT BAR — pinned at bottom
+    ════════════════════════════════════════════ */
+    .input-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px 12px;
+      background: var(--white);
+      border-top: 1px solid rgba(247,72,122,0.12);
+      box-shadow: 0 -3px 14px rgba(247,72,122,0.07);
+    }
+
+    .input-bar input {
+      flex: 1;
+      border: 1.5px solid rgba(247,72,122,0.2);
+      border-radius: 24px;
+      padding: 11px 16px;
+      font-size: 14px;
+      color: var(--text-dark);
+      background: var(--bg);
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+      /* Prevent zoom on iOS */
+      font-size: 16px;
+    }
+
+    .input-bar input::placeholder { color: var(--text-muted); }
+
+    .input-bar input:focus {
+      border-color: var(--pink-start);
+      background: var(--white);
+    }
+
+    /* Send button */
+    .send-btn {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--pink-start), var(--pink-end));
+      border: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 12px var(--shadow-pink);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .send-btn:active { transform: scale(0.92); box-shadow: none; }
+
+    .send-btn svg { width: 20px; height: 20px; fill: #fff; }
+
+    /* ── disabled state ── */
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+      transform: none;
+    }
+
+    /* ════════════════════════════════════════════
+       ERROR TOAST
+    ════════════════════════════════════════════ */
+    .error-toast {
+      display: none;
+      margin: 0 14px;
+      padding: 10px 14px;
+      background: #FFE8E8;
+      border: 1px solid #FFAAAA;
+      border-radius: 12px;
+      font-size: 13px;
+      color: #C0392B;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    /* ════════════════════════════════════════════
+       RESPONSIVE
+    ════════════════════════════════════════════ */
+    @media (max-width: 360px) {
+      :root { --header-h: 54px; }
+      .header-text p    { display: none; }
+      .online-pill span { display: none; }
+      .bubble           { max-width: 85%; font-size: 13px; }
+    }
+
+    @media (min-width: 600px) {
+      .messages    { padding: 20px 20px 12px; }
+      .input-bar   { padding: 12px 20px 14px; }
+    }
+
+    @media (orientation: landscape) and (max-height: 480px) {
+      :root { --header-h: 46px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ══ HEADER ══ -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="header-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5
+            2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09
+            C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5
+            c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+      <div class="header-text">
+        <h1>MatriBot</h1>
+        <p>Your maternity companion</p>
+      </div>
+    </div>
+    <div class="online-pill">
+      <span class="online-dot"></span>
+      <span>Online</span>
+    </div>
+  </header>
+
+  <!-- ══ MESSAGES ══ -->
+  <div class="messages" id="messages"></div>
+
+  <!-- ══ ERROR TOAST ══ -->
+  <div class="error-toast" id="errorToast">
+    Couldn't connect to MatriBot. Please check your connection and try again.
+  </div>
+
+  <!-- ══ INPUT BAR ══ -->
+  <div class="input-bar">
+    <input
+      type="text"
+      id="userInput"
+      placeholder="Ask something..."
+      autocomplete="off"
+      autocorrect="off"
+      spellcheck="false"
+    />
+    <button class="send-btn" id="sendBtn" aria-label="Send">
+      <svg viewBox="0 0 24 24">
+        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    // ════════════════════════════════════════════════════
+    //  CONFIG — your Dialogflow ES agent details
+    // ════════════════════════════════════════════════════
+    const LANG       = 'en';
+
+    // Session ID — unique per user session (stays same until page reload)
+    const SESSION_ID = 'matricare-' + Math.random().toString(36).slice(2);
+
+    // Render.com backend URL
+    const BACKEND_URL = 'https://matribot-backend.onrender.com';
+
+    // ════════════════════════════════════════════════════
+    //  DOM refs
+    // ════════════════════════════════════════════════════
+    const msgList   = document.getElementById('messages');
+    const input     = document.getElementById('userInput');
+    const sendBtn   = document.getElementById('sendBtn');
+    const errToast  = document.getElementById('errorToast');
+
+    // ════════════════════════════════════════════════════
+    //  Render helpers
+    // ════════════════════════════════════════════════════
+
+    function scrollToBottom() {
+      msgList.scrollTop = msgList.scrollHeight;
+    }
+
+    function addSysLabel(text) {
+      const el = document.createElement('div');
+      el.className = 'sys-label';
+      el.textContent = text;
+      msgList.appendChild(el);
+      scrollToBottom();
+    }
+
+    function addBubble(text, role) {
+      // role = 'bot' | 'user'
+      const row = document.createElement('div');
+      row.className = `msg-row ${role}`;
+
+      if (role === 'bot') {
+        // Avatar
+        const av = document.createElement('div');
+        av.className = 'bot-avatar';
+        av.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36
+          2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5
+          2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22
+          8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+        row.appendChild(av);
+      }
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      // Preserve line breaks from Dialogflow responses
+      bubble.innerHTML = escapeHtml(text).replace(/\n/g, '<br/>');
+      row.appendChild(bubble);
+
+      msgList.appendChild(row);
+      scrollToBottom();
+      return bubble;
+    }
+
+    function addTyping() {
+      const row = document.createElement('div');
+      row.className = 'msg-row bot';
+      row.id = 'typing';
+
+      const av = document.createElement('div');
+      av.className = 'bot-avatar';
+      av.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36
+        2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5
+        2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22
+        8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+
+      const dots = document.createElement('div');
+      dots.className = 'typing-bubble';
+      dots.innerHTML = '<span></span><span></span><span></span>';
+
+      row.appendChild(av);
+      row.appendChild(dots);
+      msgList.appendChild(row);
+      scrollToBottom();
+    }
+
+    function removeTyping() {
+      const t = document.getElementById('typing');
+      if (t) t.remove();
+    }
+
+    function addChips(suggestions) {
+      if (!suggestions || suggestions.length === 0) return;
+      const row = document.createElement('div');
+      row.className = 'chips-row';
+      suggestions.forEach(s => {
+        const chip = document.createElement('button');
+        chip.className = 'chip';
+        chip.textContent = s;
+        chip.addEventListener('click', () => {
+          // Remove all chips when one is tapped
+          row.remove();
+          sendMessage(s);
+        });
+        row.appendChild(chip);
+      });
+      msgList.appendChild(row);
+      scrollToBottom();
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showError(show) {
+      errToast.style.display = show ? 'block' : 'none';
+    }
+
+    // ════════════════════════════════════════════════════
+    //  Send message → Dialogflow
+    // ════════════════════════════════════════════════════
+
+    let isBusy = false;
+
+    async function sendMessage(text) {
+      text = (text || input.value).trim();
+      if (!text || isBusy) return;
+
+      isBusy = true;
+      sendBtn.disabled = true;
+      input.value = '';
+      showError(false);
+
+      // Show user bubble
+      addBubble(text, 'user');
+
+      // Show typing indicator
+      addTyping();
+
+      try {
+        // Call Dialogflow ES messenger webhook (same backend the iframe uses)
+        const resp = await fetch(`${BACKEND_URL}/chat`, {
+          method : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body   : JSON.stringify({
+            message  : text,
+            sessionId: SESSION_ID,
+            isEvent  : false
+          })
+        });
+
+        removeTyping();
+
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+
+        const data = await resp.json();
+        const messages = data.messages || [];
+        const chips    = data.chips    || [];
+
+        messages.forEach(t => { if (t.trim()) addBubble(t, 'bot'); });
+        if (messages.length === 0) {
+          addBubble("I'm not sure I understood that. Could you rephrase? 💙", 'bot');
+        }
+        addChips(chips);
+
+      } catch (err) {
+        removeTyping();
+        console.error('MatriBot error:', err);
+        showError(true);
+        addBubble("I'm having trouble connecting right now. Please try again in a moment 💙", 'bot');
+      } finally {
+        isBusy = false;
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    // ════════════════════════════════════════════════════
+    //  Event listeners
+    // ════════════════════════════════════════════════════
+
+    sendBtn.addEventListener('click', () => sendMessage());
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // ════════════════════════════════════════════════════
+    //  Boot — send WELCOME event to trigger greeting
+    // ════════════════════════════════════════════════════
+
+    async function triggerWelcome() {
+      addSysLabel('Today');
+      addTyping();
+      try {
+        const resp = await fetch(`${BACKEND_URL}/chat`, {
+          method : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body   : JSON.stringify({
+            message  : 'WELCOME',
+            sessionId: SESSION_ID,
+            isEvent  : true
+          })
+        });
+
+        removeTyping();
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+
+        const data     = await resp.json();
+        const messages = data.messages || [];
+        const chips    = data.chips    || [];
+
+        messages.forEach(t => { if (t.trim()) addBubble(t, 'bot'); });
+        if (messages.length === 0) {
+          addBubble("Hi! I'm MatriBot 🤱💙 I'm here to support you during your pregnancy. How can I help you today?", 'bot');
+        }
+        addChips(chips);
+
+      } catch {
+        removeTyping();
+        addBubble("Hi! I'm MatriBot 🤱💙 I'm here to support you during your pregnancy. How can I help you today?", 'bot');
+        addChips(["Week-wise guidance", "Common symptoms", "Nutrition tips"]);
+      }
+    }
+
+    triggerWelcome();
+
+    // ── Keep Render server awake (ping every 10 minutes) ──
+    setInterval(() => {
+      fetch(BACKEND_URL + '/')
+        .catch(() => {}); // silent — just a keepalive ping
+    }, 10 * 60 * 1000);
+  </script>
+</body>
+</html>
